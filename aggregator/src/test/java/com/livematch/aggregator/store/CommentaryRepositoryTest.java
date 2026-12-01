@@ -43,6 +43,23 @@ class CommentaryRepositoryTest extends IntegrationTestBase {
     }
 
     @Test
+    void aHigherRevisionReplacesEveryFieldOfTheItemNotOnlyItsText() {
+        Instant later = NOW.plusSeconds(90);
+        commentary.applyIfNewerRevision(MATCH, Provider.PROVIDER_A,
+                new CommentaryItem("b2", 2, 1, 1, 0, 5, "out", Instant.parse("2026-10-22T14:00:40Z")), NOW);
+
+        // The correction also moves the ball: another sequence, innings, over and ball number.
+        CommentaryItem correction =
+                new CommentaryItem("b2", 7, 2, 2, 3, 1, "not out, and it was the other innings", null);
+        commentary.applyIfNewerRevision(MATCH, Provider.PROVIDER_A, correction, later);
+
+        List<StoredCommentaryItem> stored = commentary.findInDisplayOrder(MATCH, Provider.PROVIDER_A);
+        assertThat(stored).hasSize(1);
+        assertThat(stored.get(0).item()).isEqualTo(correction);
+        assertThat(stored.get(0).appliedAt()).isEqualTo(later);
+    }
+
+    @Test
     void anEqualRevisionLeavesTheStoredTextAsItIs() {
         commentary.applyIfNewerRevision(MATCH, Provider.PROVIDER_A, ball("b2", 2, 1, "out"), NOW);
 

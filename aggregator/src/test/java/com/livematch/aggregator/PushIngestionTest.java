@@ -195,6 +195,18 @@ class PushIngestionTest extends IntegrationTestBase {
         assertThat(getScore().<String>read("$.providerTime")).isEqualTo("2026-10-22T14:00:00Z");
     }
 
+    @Test
+    void aStrictlyNewerSnapshotIsAppliedAsItIsEvenWhenTheStatusGoesBackwards() {
+        push(delivery("over").snapshot(1, 1, "completed", 2, 150, 8, "20.0"));
+
+        // The provider reopens the match. Its newer snapshot is the truth; transitions are not policed.
+        ApiResponse reopened = push(delivery("reopened").snapshot(2, 1, "live", 2, 150, 8, "19.5"));
+
+        assertThat(reopened.<String>read("$.snapshot")).isEqualTo("applied");
+        assertThat(getScore().<String>read("$.status")).isEqualTo("live");
+        assertThat(clientScore()).isEqualTo("150/8 in 19.5");
+    }
+
     // ---- events that carry only one part ----
 
     @Test
