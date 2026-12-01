@@ -65,6 +65,10 @@ public final class StubProviderB {
         return "http://localhost:" + server.getAddress().getPort();
     }
 
+    public void stop() {
+        server.stop(0);
+    }
+
     /** Back to the starting point: both endpoints unavailable, no delay, counters at zero. */
     public void reset() {
         scoreReply = new Reply(503, "{\"error\":\"not scripted\"}");
