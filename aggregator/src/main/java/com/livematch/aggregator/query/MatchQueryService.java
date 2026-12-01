@@ -13,17 +13,25 @@ import com.livematch.aggregator.domain.CommentaryItem;
 import com.livematch.aggregator.domain.MatchStatus;
 import com.livematch.aggregator.domain.Provider;
 import com.livematch.aggregator.domain.ScoreSnapshot;
+import com.livematch.aggregator.ingest.poll.PollHealthRegistry;
+import com.livematch.aggregator.ingest.poll.PollResource;
 import com.livematch.aggregator.query.MatchViews.Commentary;
 import com.livematch.aggregator.query.MatchViews.CommentaryEntry;
 import com.livematch.aggregator.query.MatchViews.MatchDetail;
 import com.livematch.aggregator.query.MatchViews.MatchList;
 import com.livematch.aggregator.query.MatchViews.MatchSummary;
+import com.livematch.aggregator.query.MatchViews.PollAttempts;
+import com.livematch.aggregator.query.MatchViews.PollState;
+import com.livematch.aggregator.query.MatchViews.ProviderState;
+import com.livematch.aggregator.query.MatchViews.ProviderStates;
 import com.livematch.aggregator.query.MatchViews.Score;
 import com.livematch.aggregator.query.MatchViews.ScoreDetail;
+import com.livematch.aggregator.query.MatchViews.SnapshotState;
 import com.livematch.aggregator.store.CommentaryRepository;
 import com.livematch.aggregator.store.ScoreSnapshotRepository;
 import com.livematch.aggregator.store.StoredCommentaryItem;
 import com.livematch.aggregator.store.StoredSnapshot;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /**
@@ -46,11 +54,16 @@ public class MatchQueryService {
     private final MatchCatalog catalog;
     private final ScoreSnapshotRepository snapshots;
     private final CommentaryRepository commentary;
+    private final PollHealthRegistry pollHealth;
 
-    public MatchQueryService(MatchCatalog catalog, ScoreSnapshotRepository snapshots, CommentaryRepository commentary) {
+    public MatchQueryService(MatchCatalog catalog,
+                             ScoreSnapshotRepository snapshots,
+                             CommentaryRepository commentary,
+                             PollHealthRegistry pollHealth) {
         this.catalog = catalog;
         this.snapshots = snapshots;
         this.commentary = commentary;
+        this.pollHealth = pollHealth;
     }
 
     public MatchList listMatches() {
@@ -121,6 +134,42 @@ public class MatchQueryService {
         return new Commentary(match.id(), served.get().provider(), entries);
     }
 
+    /**
+     * What is stored for every provider of the match, including the one that is not being
+     * served, and how the latest polls went. Exists so that the precedence rule and the
+     * "last good state" behaviour can be observed from outside.
+     */
+    public ProviderStates providers(String matchId) {
+        Match match = requireMatch(matchId);
+
+        Map<Provider, StoredSnapshot> snapshotByProvider = new HashMap<>();
+        Map<Provider, Integer> ballCountByProvider = new HashMap<>();
+        for (ProviderLink link : match.links()) {
+            snapshots.find(match.id(), link.provider())
+                    .ifPresent(stored -> snapshotByProvider.put(link.provider(), stored));
+            ballCountByProvider.put(link.provider(), commentary.count(match.id(), link.provider()));
+        }
+
+        // The same precedence rule the score and commentary endpoints use.
+        Optional<Provider> scoreSource = fromFirstProviderWithData(match, provider ->
+                snapshotByProvider.containsKey(provider) ? Optional.of(provider) : Optional.empty());
+        Optional<Provider> commentarySource = fromFirstProviderWithData(match, provider ->
+                ballCountByProvider.get(provider) > 0 ? Optional.of(provider) : Optional.empty());
+
+        List<ProviderState> states = match.links().stream()
+                .map(link -> new ProviderState(
+                        link.provider(),
+                        link.providerMatchId(),
+                        link.precedence(),
+                        scoreSource.filter(link.provider()::equals).isPresent(),
+                        commentarySource.filter(link.provider()::equals).isPresent(),
+                        toSnapshotState(snapshotByProvider.get(link.provider())),
+                        ballCountByProvider.get(link.provider()),
+                        pollStateOf(link)))
+                .toList();
+        return new ProviderStates(match.id(), states);
+    }
+
     private Optional<StoredSnapshot> servedSnapshot(Match match) {
         return fromFirstProviderWithData(match, provider -> snapshots.find(match.id(), provider));
     }
@@ -147,7 +196,7 @@ public class MatchQueryService {
         return served.map(stored -> stored.snapshot().status()).orElse(STATUS_BEFORE_FIRST_SNAPSHOT);
     }
 
-    private static Score scoreOf(Optional<StoredSnapshot> served) {
+    private static @Nullable Score scoreOf(Optional<StoredSnapshot> served) {
         return served
                 .map(StoredSnapshot::snapshot)
                 .map(snapshot -> new Score(snapshot.innings(), snapshot.runs(), snapshot.wickets(), snapshot.overs()))
@@ -166,6 +215,43 @@ public class MatchQueryService {
                 item.text(),
                 item.providerTime(),
                 stored.appliedAt());
+    }
+
+    private static @Nullable SnapshotState toSnapshotState(@Nullable StoredSnapshot stored) {
+        if (stored == null) {
+            return null;
+        }
+        ScoreSnapshot snapshot = stored.snapshot();
+        return new SnapshotState(
+                snapshot.sequence(),
+                snapshot.revision(),
+                snapshot.status(),
+                snapshot.innings(),
+                snapshot.runs(),
+                snapshot.wickets(),
+                snapshot.overs(),
+                snapshot.providerTime(),
+                stored.appliedAt());
+    }
+
+    /** Only Provider B is polled. A push provider has no poll state. */
+    private @Nullable PollState pollStateOf(ProviderLink link) {
+        if (link.provider() != Provider.PROVIDER_B) {
+            return null;
+        }
+        return new PollState(
+                pollAttemptsOf(link, PollResource.SCORE),
+                pollAttemptsOf(link, PollResource.COMMENTARY));
+    }
+
+    private @Nullable PollAttempts pollAttemptsOf(ProviderLink link, PollResource resource) {
+        return pollHealth.find(new PollHealthRegistry.Key(link.matchId(), link.provider(), resource))
+                .map(health -> new PollAttempts(
+                        health.lastAttemptAt(),
+                        health.lastSuccessAt(),
+                        health.consecutiveFailures(),
+                        health.lastError()))
+                .orElse(null);
     }
 
     private record ProviderCommentary(Provider provider, List<StoredCommentaryItem> items) {

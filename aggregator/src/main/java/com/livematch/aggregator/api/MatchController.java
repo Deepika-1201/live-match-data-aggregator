@@ -4,6 +4,7 @@ import com.livematch.aggregator.query.MatchQueryService;
 import com.livematch.aggregator.query.MatchViews.Commentary;
 import com.livematch.aggregator.query.MatchViews.MatchDetail;
 import com.livematch.aggregator.query.MatchViews.MatchList;
+import com.livematch.aggregator.query.MatchViews.ProviderStates;
 import com.livematch.aggregator.query.MatchViews.ScoreDetail;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -39,5 +40,14 @@ public class MatchController {
     @GetMapping("/{matchId}/commentary")
     public Commentary commentary(@PathVariable String matchId) {
         return queries.commentary(matchId);
+    }
+
+    /**
+     * Diagnostics, not part of the suggested API: what each provider has stored for the match,
+     * which provider is being served, and how the latest polls went.
+     */
+    @GetMapping("/{matchId}/providers")
+    public ProviderStates providers(@PathVariable String matchId) {
+        return queries.providers(matchId);
     }
 }

@@ -80,4 +80,55 @@ public final class MatchViews {
             @Nullable Instant providerTime,
             Instant updatedAt) {
     }
+
+    /** {@code GET /matches/{id}/providers}; {@code providers} is in precedence order. */
+    public record ProviderStates(String matchId, List<ProviderState> providers) {
+    }
+
+    /**
+     * Everything stored for one provider of one match, whether or not it is the one being served.
+     *
+     * @param precedence       1 for the primary provider
+     * @param servesScore      whether {@code /score} is currently answered from this provider
+     * @param servesCommentary whether {@code /commentary} is currently answered from this provider
+     * @param snapshot         the provider's stored snapshot, or {@code null} when it has sent none
+     * @param poll             outcome of the latest polls; {@code null} for a push provider
+     */
+    public record ProviderState(
+            Provider provider,
+            String providerMatchId,
+            int precedence,
+            boolean servesScore,
+            boolean servesCommentary,
+            @Nullable SnapshotState snapshot,
+            int commentaryCount,
+            @Nullable PollState poll) {
+    }
+
+    public record SnapshotState(
+            long sequence,
+            int revision,
+            MatchStatus status,
+            int innings,
+            int runs,
+            int wickets,
+            String overs,
+            @Nullable Instant providerTime,
+            Instant updatedAt) {
+    }
+
+    /** Each side is {@code null} until this process has polled that resource at least once. */
+    public record PollState(@Nullable PollAttempts score, @Nullable PollAttempts commentary) {
+    }
+
+    /**
+     * @param consecutiveFailures failed polls since the last successful one; 0 when healthy
+     * @param lastError           reason of the most recent failure; {@code null} when healthy
+     */
+    public record PollAttempts(
+            Instant lastAttemptAt,
+            @Nullable Instant lastSuccessAt,
+            int consecutiveFailures,
+            @Nullable String lastError) {
+    }
 }
