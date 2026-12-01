@@ -1,7 +1,7 @@
 package com.livematch.aggregator.api;
 
+import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 
 import com.livematch.aggregator.ingest.UnknownProviderMatchException;
 import com.livematch.aggregator.ingest.push.InvalidEventException;
@@ -28,6 +28,10 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    /** One entry of the {@code errors} list in a validation problem document. */
+    public record FieldProblem(String field, String message) {
+    }
 
     /** Read API: the match id is not known. */
     @ExceptionHandler(MatchNotFoundException.class)
@@ -59,11 +63,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                                                                   HttpHeaders headers,
                                                                   HttpStatusCode status,
                                                                   WebRequest request) {
-        List<Map<String, String>> errors = exception.getBindingResult().getFieldErrors().stream()
-                .map(error -> Map.of(
-                        "field", error.getField(),
-                        "message", String.valueOf(error.getDefaultMessage())))
-                .sorted((left, right) -> left.get("field").compareTo(right.get("field")))
+        List<FieldProblem> errors = exception.getBindingResult().getFieldErrors().stream()
+                .map(error -> new FieldProblem(error.getField(), String.valueOf(error.getDefaultMessage())))
+                .sorted(Comparator.comparing(FieldProblem::field).thenComparing(FieldProblem::message))
                 .toList();
 
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "The request body failed validation.");
