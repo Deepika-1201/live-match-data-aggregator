@@ -20,12 +20,4 @@ public record MatchUpdate(
     public MatchUpdate {
         commentary = List.copyOf(commentary);
     }
-
-    public static MatchUpdate ofSnapshot(Provider provider, String providerMatchId, ScoreSnapshot snapshot) {
-        return new MatchUpdate(provider, providerMatchId, snapshot, List.of());
-    }
-
-    public static MatchUpdate ofCommentary(Provider provider, String providerMatchId, List<CommentaryItem> items) {
-        return new MatchUpdate(provider, providerMatchId, null, items);
-    }
 }

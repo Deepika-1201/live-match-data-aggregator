@@ -18,13 +18,15 @@ class PushDeliveryLedgerTest extends IntegrationTestBase {
 
     @Test
     void theFirstSightingIsRecordedAndARepeatIsNot() {
-        assertThat(ledger.contains(Provider.PROVIDER_A, "d-1")).isFalse();
+        assertThat(rowCount("push_deliveries")).isZero();
 
         assertThat(ledger.recordIfFirst(Provider.PROVIDER_A, "d-1", "match-1001", NOW)).isTrue();
         assertThat(ledger.recordIfFirst(Provider.PROVIDER_A, "d-1", "match-1001", NOW.plusSeconds(5))).isFalse();
 
-        assertThat(ledger.contains(Provider.PROVIDER_A, "d-1")).isTrue();
-        assertThat(jdbc.sql("SELECT COUNT(*) FROM push_deliveries").query(Integer.class).single()).isEqualTo(1);
+        // One row, and it still carries the time of the first sighting.
+        assertThat(rowCount("push_deliveries")).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT received_at FROM push_deliveries").query(String.class).single())
+                .isEqualTo(NOW.toString());
     }
 
     @Test

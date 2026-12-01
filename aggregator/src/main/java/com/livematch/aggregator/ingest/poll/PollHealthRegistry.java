@@ -54,6 +54,7 @@ public class PollHealthRegistry {
         return Optional.ofNullable(healthByKey.get(key));
     }
 
+    /** Forgets every recorded attempt. Tests call this so that one test's outages do not leak into the next. */
     public void clear() {
         healthByKey.clear();
     }

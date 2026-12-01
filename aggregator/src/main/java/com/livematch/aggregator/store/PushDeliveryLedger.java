@@ -42,12 +42,4 @@ public class PushDeliveryLedger {
                 .update();
         return rowsInserted == 1;
     }
-
-    public boolean contains(Provider provider, String deliveryId) {
-        return jdbc.sql("SELECT COUNT(*) FROM push_deliveries WHERE provider = :provider AND delivery_id = :deliveryId")
-                .param("provider", provider.id())
-                .param("deliveryId", deliveryId)
-                .query(Integer.class)
-                .single() > 0;
-    }
 }

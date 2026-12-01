@@ -84,7 +84,7 @@ public final class ProviderBPayloads {
                             item.text(),
                             item.occurredAt()))
                     .toList();
-            return MatchUpdate.ofCommentary(Provider.PROVIDER_B, providerMatchId, commentary);
+            return new MatchUpdate(Provider.PROVIDER_B, providerMatchId, null, commentary);
         }
     }
 
