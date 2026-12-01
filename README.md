@@ -4,7 +4,7 @@ A backend that ingests one live cricket match from two providers and serves one 
 
 - **Provider A pushes** webhook events. They can be retried, duplicated, reordered, delayed and corrected.
 - **Provider B is polled.** Its responses can be unchanged, stale, or errors.
-- The **aggregator** stores what both send in SQLite and serves one score and one commentary list per match. A duplicate, late or stale message never changes what clients see.
+- The **aggregator** stores what both send in SQLite and serves one score and one commentary list per match. A duplicate, late or stale message never moves the score backwards and never creates a second copy of a ball.
 
 Everything runs locally: three Java processes and one SQLite file. Nothing else has to be installed or configured.
 
@@ -43,7 +43,7 @@ From the repository root:
 .\mvnw.cmd clean verify      # Windows PowerShell or cmd
 ```
 
-This compiles the three modules, runs all 209 tests (well under a minute once the dependencies are downloaded) and builds three runnable jars:
+This compiles the three modules, runs all 211 tests (well under a minute once the dependencies are downloaded) and builds three runnable jars:
 
 ```
 aggregator/target/aggregator.jar
@@ -66,7 +66,7 @@ java -jar mock-provider-b/target/mock-provider-b.jar
 java -jar mock-provider-a/target/mock-provider-a.jar
 ```
 
-The order does not matter. Until Provider B is up, the aggregator logs one warning that the provider is unreachable and keeps polling.
+The order does not matter. Until Provider B is up, the aggregator logs one warning per endpoint (score and commentary) that the provider is unreachable, and keeps polling.
 
 > **Start each scenario from a fresh database.** Running a scenario a second time against the same database changes nothing, by design: every delivery is recognised as a duplicate and every polled snapshot is not newer than the stored one. To start over, stop the aggregator and delete the `data` directory.
 
@@ -129,11 +129,34 @@ curl -s http://localhost:8080/matches/match-1001/providers
 curl -s http://localhost:8081/control/state        # which frame mock Provider B is on
 ```
 
-In the aggregator's log, Provider B's outage looks like this, and the read API keeps answering throughout:
+A sample response, taken after both mocks had finished:
+
+```json
+{"matchId":"match-1001","providers":[
+  {"provider":"provider-a","providerMatchId":"a-match-1001","precedence":1,
+   "servesScore":true,"servesCommentary":true,
+   "snapshot":{"sequence":15,"revision":1,"status":"completed","innings":2,"runs":12,"wickets":1,"overs":"0.4",
+               "providerTime":"2026-10-22T14:09:30Z","updatedAt":"2026-12-01T18:30:09.779Z"},
+   "commentaryCount":10,"poll":null},
+  {"provider":"provider-b","providerMatchId":"b-match-1001","precedence":2,
+   "servesScore":false,"servesCommentary":false,
+   "snapshot":{"sequence":15,"revision":1,"status":"completed","innings":2,"runs":12,"wickets":1,"overs":"0.4",
+               "providerTime":"2026-10-22T14:09:30Z","updatedAt":"2026-12-01T18:30:35.736Z"},
+   "commentaryCount":10,
+   "poll":{"score":{"lastAttemptAt":"2026-12-01T18:30:40.778Z","lastSuccessAt":"2026-12-01T18:30:40.778Z",
+                    "consecutiveFailures":0,"lastError":null},
+           "commentary":{"lastAttemptAt":"2026-12-01T18:30:40.781Z","lastSuccessAt":"2026-12-01T18:30:40.781Z",
+                         "consecutiveFailures":0,"lastError":null}}}
+]}
+```
+
+In the aggregator's log, Provider B's outage looks like this for each of the two endpoints, and the read API keeps answering throughout:
 
 ```
 WARN poll provider-b match=match-1001 SCORE failed: HTTP 503. Serving the last good state.
+WARN poll provider-b match=match-1001 COMMENTARY failed: HTTP 503. Serving the last good state.
 INFO poll provider-b match=match-1001 SCORE recovered after 4 failed attempt(s)
+INFO poll provider-b match=match-1001 COMMENTARY recovered after 4 failed attempt(s)
 ```
 
 Polls that change nothing, including the stale one, are logged at debug level. To see them, start the aggregator with `--logging.level.com.livematch.aggregator.ingest.poll=debug`.
@@ -184,6 +207,16 @@ curl -s http://localhost:8080/matches
 ```json
 {"matches":[{"id":"match-1001","title":"Falcons vs Titans - Super Over","status":"completed",
              "score":{"innings":2,"runs":12,"wickets":1,"overs":"0.4"}}]}
+```
+
+```bash
+curl -s http://localhost:8080/matches/match-1001
+```
+
+```json
+{"id":"match-1001","title":"Falcons vs Titans - Super Over","status":"completed",
+ "score":{"innings":2,"runs":12,"wickets":1,"overs":"0.4"},
+ "source":"provider-a","updatedAt":"2026-12-01T18:30:09.779Z"}
 ```
 
 ```bash
@@ -240,6 +273,7 @@ The response is written only **after** the database transaction has committed. T
 | `200`, `"result":"processed"` | The delivery is durably stored. `snapshot` and `commentary` say what happened to each part: `applied`, `ignored` (valid, but not newer than what is stored) or `absent`. | Nothing. Do not retry. |
 | `200`, `"result":"duplicate"` | This `deliveryId` had already been stored. Nothing changed. | Nothing. Do not retry. |
 | `400` | The body is not readable JSON, a field is missing or invalid, or the event carries neither `snapshot` nor `commentary`. Nothing was stored. | Do not retry unchanged. Fix the event; the same `deliveryId` can be reused. |
+| `415` | The `Content-Type` is not `application/json`. Nothing was stored. | Do not retry unchanged. |
 | `422` | `providerMatchId` is not mapped to a match. Nothing was stored. | Do not retry unchanged. |
 | `5xx`, timeout, connection dropped | The outcome is unknown. | Retry with the **same `deliveryId`**, with a pause, until a `2xx` arrives. |
 
