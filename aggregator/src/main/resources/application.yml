@@ -1,0 +1,44 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: aggregator
+  sql:
+    init:
+      # Run schema.sql on every start. Every statement is CREATE ... IF NOT EXISTS, so this is
+      # safe against a database that already holds data.
+      mode: always
+  jackson:
+    mapper:
+      # Keep response fields in the order the response records declare them.
+      sort-properties-alphabetically: false
+    deserialization:
+      # 4.7 is not a sequence number. Reject it instead of silently truncating it to 4.
+      accept-float-as-int: false
+
+aggregator:
+  database:
+    # One SQLite file. Restarting against the same file keeps every stored score and ball.
+    path: ./data/aggregator.db
+    pool-size: 8
+
+  provider-b:
+    base-url: http://localhost:8081
+    connect-timeout: 1s
+    request-timeout: 2s
+    poll:
+      enabled: true
+      interval: 1s
+
+  # The matches this service knows, and how each provider's match id maps to the client match id.
+  matches:
+    - id: match-1001
+      title: "Falcons vs Titans - Super Over"
+      # Order is precedence. The first provider is the primary: when two providers disagree,
+      # the read API serves the one listed first.
+      providers:
+        - name: provider-a
+          provider-match-id: a-match-1001
+        - name: provider-b
+          provider-match-id: b-match-1001
