@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.1.3</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.livematch</groupId>
+    <artifactId>live-match-data-aggregator</artifactId>
+    <version>1.0.0</version>
+    <packaging>pom</packaging>
+
+    <name>Live Match Data Aggregator</name>
+    <description>Ingests one live cricket match from a push provider and a poll provider and serves one read API.</description>
+
+    <!--
+        Three independent processes. The mocks share no code with the aggregator on purpose:
+        the JSON contract is the only coupling, exactly as it would be with a real provider.
+    -->
+    <modules>
+    </modules>
+
+    <properties>
+        <!-- Lowest JDK the build targets. Any JDK 17 or newer can build and run the project. -->
+        <java.version>17</java.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+    </properties>
+
+</project>

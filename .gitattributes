@@ -1,0 +1,6 @@
+# Keep line endings stable across Windows, macOS and Linux checkouts.
+* text=auto eol=lf
+
+# The Unix wrapper must stay LF or the shell cannot run it; the Windows one must stay CRLF.
+mvnw text eol=lf
+*.cmd text eol=crlf

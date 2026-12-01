@@ -1,0 +1,21 @@
+# Build output
+target/
+
+# Local SQLite database created by the aggregator (and its WAL side files)
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Logs
+*.log
+
+# IDE and OS files
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.DS_Store
+Thumbs.db
