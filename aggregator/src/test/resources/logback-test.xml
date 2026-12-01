@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Keeps test output readable: the application's own log lines plus warnings from everything else. -->
+<!-- Keeps test output readable: warnings and errors only. -->
 <configuration>
     <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
     <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
@@ -7,5 +7,9 @@
     <root level="WARN">
         <appender-ref ref="CONSOLE"/>
     </root>
-    <logger name="com.livematch" level="INFO"/>
+
+    <!-- Tests script provider outages and send bad requests on purpose. The warnings those
+         produce are expected, and each behaviour is asserted by a test, so they are hidden. -->
+    <logger name="com.livematch.aggregator.ingest.poll.ProviderBPoller" level="ERROR"/>
+    <logger name="org.springframework.web.servlet.PageNotFound" level="ERROR"/>
 </configuration>
