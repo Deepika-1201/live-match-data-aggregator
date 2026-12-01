@@ -2,9 +2,10 @@ spring:
   application:
     name: mock-provider-a
   main:
-    # A command line program: no web server and no startup banner.
+    # A command line program: no web server, no startup banner, no startup log lines.
     web-application-type: none
     banner-mode: "off"
+    log-startup-info: false
   jackson:
     mapper:
       # Send fields in the order the event records declare them, as in the assignment's example.
