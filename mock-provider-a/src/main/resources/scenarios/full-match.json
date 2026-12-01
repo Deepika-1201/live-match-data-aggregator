@@ -1,0 +1,218 @@
+{
+  "name": "full-match",
+  "description": "Falcons vs Titans, a one-over-a-side Super Over, as Provider A reports it. 20 deliveries from 'scheduled' to 'completed' with a repeated deliveryId, an out-of-order pair, a delayed older snapshot, a commentary correction and a score correction.",
+  "steps": [
+    {
+      "note": "Match scheduled. A status change sends only a snapshot.",
+      "event": {
+        "provider": "provider-a",
+        "deliveryId": "a-001",
+        "occurredAt": "2026-10-22T14:00:00.000Z",
+        "providerMatchId": "a-match-1001",
+        "snapshot": { "sequence": 1, "revision": 1, "status": "scheduled", "innings": 1, "runs": 0, "wickets": 0, "overs": "0.0" }
+      }
+    },
+    {
+      "note": "Play starts: status changes to live.",
+      "event": {
+        "provider": "provider-a",
+        "deliveryId": "a-002",
+        "occurredAt": "2026-10-22T14:00:30.000Z",
+        "providerMatchId": "a-match-1001",
+        "snapshot": { "sequence": 2, "revision": 1, "status": "live", "innings": 1, "runs": 0, "wickets": 0, "overs": "0.0" }
+      }
+    },
+    {
+      "note": "ORDERED DELIVERY: ball 0.1, a dot ball.",
+      "event": {
+        "provider": "provider-a",
+        "deliveryId": "a-003",
+        "occurredAt": "2026-10-22T14:01:00.000Z",
+        "providerMatchId": "a-match-1001",
+        "snapshot": { "sequence": 3, "revision": 1, "status": "live", "innings": 1, "runs": 0, "wickets": 0, "overs": "0.1" },
+        "commentary": { "ballId": "inn1-0.1", "sequence": 3, "revision": 1, "innings": 1, "over": 0, "ball": 1, "text": "Left alone outside off stump. Dot ball." }
+      }
+    },
+    {
+      "note": "ORDERED DELIVERY: ball 0.2 goes for four.",
+      "event": {
+        "provider": "provider-a",
+        "deliveryId": "a-004",
+        "occurredAt": "2026-10-22T14:02:00.000Z",
+        "providerMatchId": "a-match-1001",
+        "snapshot": { "sequence": 4, "revision": 1, "status": "live", "innings": 1, "runs": 4, "wickets": 0, "overs": "0.2" },
+        "commentary": { "ballId": "inn1-0.2", "sequence": 4, "revision": 1, "innings": 1, "over": 0, "ball": 2, "text": "Driven on the up through the covers for four." }
+      }
+    },
+    {
+      "note": "REPEATED deliveryId: a-004 again, the same body. Stored state must not change.",
+      "event": {
+        "provider": "provider-a",
+        "deliveryId": "a-004",
+        "occurredAt": "2026-10-22T14:02:00.000Z",
+        "providerMatchId": "a-match-1001",
+        "snapshot": { "sequence": 4, "revision": 1, "status": "live", "innings": 1, "runs": 4, "wickets": 0, "overs": "0.2" },
+        "commentary": { "ballId": "inn1-0.2", "sequence": 4, "revision": 1, "innings": 1, "over": 0, "ball": 2, "text": "Driven on the up through the covers for four." }
+      }
+    },
+    {
+      "note": "OUT OF ORDER: a-006 overtakes a-005. Ball 0.4 with commentary sequence 6 arrives before sequence 5.",
+      "event": {
+        "provider": "provider-a",
+        "deliveryId": "a-006",
+        "occurredAt": "2026-10-22T14:03:30.000Z",
+        "providerMatchId": "a-match-1001",
+        "snapshot": { "sequence": 6, "revision": 1, "status": "live", "innings": 1, "runs": 5, "wickets": 1, "overs": "0.4" },
+        "commentary": { "ballId": "inn1-0.4", "sequence": 6, "revision": 1, "innings": 1, "over": 0, "ball": 4, "text": "Bowled him! Full, straight and through the gate." }
+      }
+    },
+    {
+      "note": "DELAYED OLDER SNAPSHOT: a-005 arrives late with (5, 1) = 5/0. The score must stay 5/1; ball 0.3 must appear before ball 0.4.",
+      "event": {
+        "provider": "provider-a",
+        "deliveryId": "a-005",
+        "occurredAt": "2026-10-22T14:02:30.000Z",
+        "providerMatchId": "a-match-1001",
+        "snapshot": { "sequence": 5, "revision": 1, "status": "live", "innings": 1, "runs": 5, "wickets": 0, "overs": "0.3" },
+        "commentary": { "ballId": "inn1-0.3", "sequence": 5, "revision": 1, "innings": 1, "over": 0, "ball": 3, "text": "Nudged to square leg for a single." }
+      }
+    },
+    {
+      "note": "ORDERED DELIVERY: ball 0.5, a dot ball.",
+      "event": {
+        "provider": "provider-a",
+        "deliveryId": "a-007",
+        "occurredAt": "2026-10-22T14:05:00.000Z",
+        "providerMatchId": "a-match-1001",
+        "snapshot": { "sequence": 7, "revision": 1, "status": "live", "innings": 1, "runs": 5, "wickets": 1, "overs": "0.5" },
+        "commentary": { "ballId": "inn1-0.5", "sequence": 7, "revision": 1, "innings": 1, "over": 0, "ball": 5, "text": "Yorker, squeezed back to the bowler. No run." }
+      }
+    },
+    {
+      "note": "ORDERED DELIVERY: ball 0.6, first reported as four.",
+      "event": {
+        "provider": "provider-a",
+        "deliveryId": "a-008",
+        "occurredAt": "2026-10-22T14:05:30.000Z",
+        "providerMatchId": "a-match-1001",
+        "snapshot": { "sequence": 8, "revision": 1, "status": "live", "innings": 1, "runs": 9, "wickets": 1, "overs": "1.0" },
+        "commentary": { "ballId": "inn1-0.6", "sequence": 8, "revision": 1, "innings": 1, "over": 0, "ball": 6, "text": "Pulled away to deep midwicket for four." }
+      }
+    },
+    {
+      "note": "CORRECTION of an earlier ball: a new deliveryId, the same ballId inn1-0.6, revision 2. A commentary correction sends only commentary.",
+      "event": {
+        "provider": "provider-a",
+        "deliveryId": "a-009",
+        "occurredAt": "2026-10-22T14:06:00.000Z",
+        "providerMatchId": "a-match-1001",
+        "commentary": { "ballId": "inn1-0.6", "sequence": 8, "revision": 2, "innings": 1, "over": 0, "ball": 6, "text": "Pulled over deep midwicket and it clears the rope. Six, not four." }
+      }
+    },
+    {
+      "note": "SCORE CORRECTION: the same snapshot sequence 8 with revision 2, now 11/1. It is strictly newer and must be applied.",
+      "event": {
+        "provider": "provider-a",
+        "deliveryId": "a-010",
+        "occurredAt": "2026-10-22T14:06:00.000Z",
+        "providerMatchId": "a-match-1001",
+        "snapshot": { "sequence": 8, "revision": 2, "status": "live", "innings": 1, "runs": 11, "wickets": 1, "overs": "1.0" }
+      }
+    },
+    {
+      "note": "Innings break: Falcons finish on 11/1.",
+      "event": {
+        "provider": "provider-a",
+        "deliveryId": "a-011",
+        "occurredAt": "2026-10-22T14:06:30.000Z",
+        "providerMatchId": "a-match-1001",
+        "snapshot": { "sequence": 9, "revision": 1, "status": "innings_break", "innings": 1, "runs": 11, "wickets": 1, "overs": "1.0" }
+      }
+    },
+    {
+      "note": "Second innings starts: Titans need 12.",
+      "event": {
+        "provider": "provider-a",
+        "deliveryId": "a-012",
+        "occurredAt": "2026-10-22T14:07:00.000Z",
+        "providerMatchId": "a-match-1001",
+        "snapshot": { "sequence": 10, "revision": 1, "status": "live", "innings": 2, "runs": 0, "wickets": 0, "overs": "0.0" }
+      }
+    },
+    {
+      "note": "ORDERED DELIVERY: second innings, ball 0.1 goes for six.",
+      "event": {
+        "provider": "provider-a",
+        "deliveryId": "a-013",
+        "occurredAt": "2026-10-22T14:07:30.000Z",
+        "providerMatchId": "a-match-1001",
+        "snapshot": { "sequence": 11, "revision": 1, "status": "live", "innings": 2, "runs": 6, "wickets": 0, "overs": "0.1" },
+        "commentary": { "ballId": "inn2-0.1", "sequence": 11, "revision": 1, "innings": 2, "over": 0, "ball": 1, "text": "Short, wide and cut hard over point for six." }
+      }
+    },
+    {
+      "note": "ORDERED DELIVERY: second innings, ball 0.2 is a wicket.",
+      "event": {
+        "provider": "provider-a",
+        "deliveryId": "a-014",
+        "occurredAt": "2026-10-22T14:08:00.000Z",
+        "providerMatchId": "a-match-1001",
+        "snapshot": { "sequence": 12, "revision": 1, "status": "live", "innings": 2, "runs": 6, "wickets": 1, "overs": "0.2" },
+        "commentary": { "ballId": "inn2-0.2", "sequence": 12, "revision": 1, "innings": 2, "over": 0, "ball": 2, "text": "Edged and gone! Sharp catch at slip." }
+      }
+    },
+    {
+      "note": "REPEATED deliveryId, much later: a retry of the correction a-009. Stored state must not change.",
+      "event": {
+        "provider": "provider-a",
+        "deliveryId": "a-009",
+        "occurredAt": "2026-10-22T14:06:00.000Z",
+        "providerMatchId": "a-match-1001",
+        "commentary": { "ballId": "inn1-0.6", "sequence": 8, "revision": 2, "innings": 1, "over": 0, "ball": 6, "text": "Pulled over deep midwicket and it clears the rope. Six, not four." }
+      }
+    },
+    {
+      "note": "ORDERED DELIVERY: second innings, ball 0.3 goes for four.",
+      "event": {
+        "provider": "provider-a",
+        "deliveryId": "a-015",
+        "occurredAt": "2026-10-22T14:08:30.000Z",
+        "providerMatchId": "a-match-1001",
+        "snapshot": { "sequence": 13, "revision": 1, "status": "live", "innings": 2, "runs": 10, "wickets": 1, "overs": "0.3" },
+        "commentary": { "ballId": "inn2-0.3", "sequence": 13, "revision": 1, "innings": 2, "over": 0, "ball": 3, "text": "Lofted straight down the ground for four." }
+      }
+    },
+    {
+      "note": "ORDERED DELIVERY: second innings, ball 0.4, the winning runs.",
+      "event": {
+        "provider": "provider-a",
+        "deliveryId": "a-016",
+        "occurredAt": "2026-10-22T14:09:00.000Z",
+        "providerMatchId": "a-match-1001",
+        "snapshot": { "sequence": 14, "revision": 1, "status": "live", "innings": 2, "runs": 12, "wickets": 1, "overs": "0.4" },
+        "commentary": { "ballId": "inn2-0.4", "sequence": 14, "revision": 1, "innings": 2, "over": 0, "ball": 4, "text": "Clipped through midwicket for two. Titans win the Super Over." }
+      }
+    },
+    {
+      "note": "Match completed.",
+      "event": {
+        "provider": "provider-a",
+        "deliveryId": "a-017",
+        "occurredAt": "2026-10-22T14:09:30.000Z",
+        "providerMatchId": "a-match-1001",
+        "snapshot": { "sequence": 15, "revision": 1, "status": "completed", "innings": 2, "runs": 12, "wickets": 1, "overs": "0.4" }
+      }
+    },
+    {
+      "note": "OUT-OF-DATE MESSAGE under a new deliveryId and a recent occurredAt: snapshot (7, 1) and the original revision 1 of ball inn1-0.6. Both must be ignored; occurredAt decides nothing.",
+      "event": {
+        "provider": "provider-a",
+        "deliveryId": "a-018",
+        "occurredAt": "2026-10-22T14:20:00.000Z",
+        "providerMatchId": "a-match-1001",
+        "snapshot": { "sequence": 7, "revision": 1, "status": "live", "innings": 1, "runs": 5, "wickets": 1, "overs": "0.5" },
+        "commentary": { "ballId": "inn1-0.6", "sequence": 8, "revision": 1, "innings": 1, "over": 0, "ball": 6, "text": "Pulled away to deep midwicket for four." }
+      }
+    }
+  ]
+}
