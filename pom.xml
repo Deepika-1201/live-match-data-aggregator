@@ -25,6 +25,7 @@
     -->
     <modules>
         <module>aggregator</module>
+        <module>mock-provider-a</module>
         <module>mock-provider-b</module>
     </modules>
 

@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: mock-provider-a
+  main:
+    # A command line program: no web server and no startup banner.
+    web-application-type: none
+    banner-mode: "off"
+  jackson:
+    mapper:
+      # Send fields in the order the event records declare them, as in the assignment's example.
+      sort-properties-alphabetically: false
+
+logging:
+  level:
+    root: warn
+    com.livematch: info
+  pattern:
+    # Print only the message: the output is a step-by-step report meant for a person.
+    console: "%msg%n"
+
+mock-provider-a:
+  # The aggregator's webhook. Override with --mock-provider-a.webhook-url=...
+  webhook-url: http://localhost:8080/webhooks/provider-a
+  # The scripted scenario to play: src/main/resources/scenarios/<name>.json
+  scenario: full-match
+  step-delay: 300ms
+  request-timeout: 5s
+  retry:
+    max-attempts: 5
+    backoff: 1s
