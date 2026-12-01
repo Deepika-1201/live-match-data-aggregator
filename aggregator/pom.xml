@@ -76,4 +76,17 @@
         </plugins>
     </build>
 
+    <profiles>
+        <profile>
+            <!-- Same opt-in as the manifest entry above, for the test JVM. Only on JDKs that warn. -->
+            <id>native-access-for-tests</id>
+            <activation>
+                <jdk>[24,)</jdk>
+            </activation>
+            <properties>
+                <argLine>--enable-native-access=ALL-UNNAMED</argLine>
+            </properties>
+        </profile>
+    </profiles>
+
 </project>
