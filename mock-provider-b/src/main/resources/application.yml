@@ -1,0 +1,18 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: mock-provider-b
+  jackson:
+    mapper:
+      # Keep response fields in the order the response records declare them.
+      sort-properties-alphabetically: false
+
+mock-provider-b:
+  # The scripted timeline to play: src/main/resources/scenarios/<name>.json
+  scenario: full-match
+  # auto:   the match moves to the next frame every step-interval.
+  # manual: the match moves only on POST /control/advance or POST /control/frame/{index}.
+  mode: auto
+  step-interval: 2s
