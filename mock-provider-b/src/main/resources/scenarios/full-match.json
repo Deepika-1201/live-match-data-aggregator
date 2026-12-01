@@ -1,0 +1,144 @@
+{
+  "name": "full-match",
+  "description": "Falcons vs Titans, a one-over-a-side Super Over, as Provider B reports it. 21 frames that cover every behaviour the assignment asks of the polling mock: an unchanged response, a newer score, a new commentary item, a stale response and a temporary error, plus a correction and a late ball.",
+  "providerMatchId": "b-match-1001",
+  "startsAt": "2026-10-22T14:00:00.000Z",
+  "secondsPerFrame": 30,
+  "frames": [
+    {
+      "label": "Match scheduled",
+      "type": "publish",
+      "snapshot": { "sequence": 1, "revision": 1, "status": "scheduled", "innings": 1, "runs": 0, "wickets": 0, "overs": "0.0" }
+    },
+    {
+      "label": "Play starts: status changes to live, no ball yet",
+      "type": "publish",
+      "snapshot": { "sequence": 2, "revision": 1, "status": "live", "innings": 1, "runs": 0, "wickets": 0, "overs": "0.0" }
+    },
+    {
+      "label": "Ball 0.1: first commentary item",
+      "type": "publish",
+      "snapshot": { "sequence": 3, "revision": 1, "status": "live", "innings": 1, "runs": 0, "wickets": 0, "overs": "0.1" },
+      "commentary": [
+        { "ballId": "inn1-0.1", "sequence": 10, "revision": 1, "innings": 1, "over": 0, "ball": 1, "text": "Good length outside off, left alone. No run." }
+      ]
+    },
+    {
+      "label": "UNCHANGED RESPONSE: nothing happened, both bodies are identical to the previous frame",
+      "type": "hold"
+    },
+    {
+      "label": "NEWER SCORE and NEW COMMENTARY ITEM: ball 0.2 goes for four",
+      "type": "publish",
+      "snapshot": { "sequence": 4, "revision": 1, "status": "live", "innings": 1, "runs": 4, "wickets": 0, "overs": "0.2" },
+      "commentary": [
+        { "ballId": "inn1-0.2", "sequence": 20, "revision": 1, "innings": 1, "over": 0, "ball": 2, "text": "Half-volley, driven through extra cover. Four." }
+      ]
+    },
+    {
+      "label": "Ball 0.3: a single",
+      "type": "publish",
+      "snapshot": { "sequence": 5, "revision": 1, "status": "live", "innings": 1, "runs": 5, "wickets": 0, "overs": "0.3" },
+      "commentary": [
+        { "ballId": "inn1-0.3", "sequence": 30, "revision": 1, "innings": 1, "over": 0, "ball": 3, "text": "Worked off the pads to square leg. One run." }
+      ]
+    },
+    {
+      "label": "STALE RESPONSE: serves snapshot (4, 1) again, two frames old, under a fresh asOf",
+      "type": "stale",
+      "framesBack": 2
+    },
+    {
+      "label": "Ball 0.4: wicket",
+      "type": "publish",
+      "snapshot": { "sequence": 6, "revision": 1, "status": "live", "innings": 1, "runs": 5, "wickets": 1, "overs": "0.4" },
+      "commentary": [
+        { "ballId": "inn1-0.4", "sequence": 40, "revision": 1, "innings": 1, "over": 0, "ball": 4, "text": "Bowled! Beaten for pace, off stump knocked back." }
+      ]
+    },
+    {
+      "label": "TEMPORARY ERROR: both endpoints answer 503",
+      "type": "error",
+      "status": 503
+    },
+    {
+      "label": "TEMPORARY ERROR: still 503",
+      "type": "error",
+      "status": 503
+    },
+    {
+      "label": "Provider is back. Ball 0.5: dot ball",
+      "type": "publish",
+      "snapshot": { "sequence": 7, "revision": 1, "status": "live", "innings": 1, "runs": 5, "wickets": 1, "overs": "0.5" },
+      "commentary": [
+        { "ballId": "inn1-0.5", "sequence": 50, "revision": 1, "innings": 1, "over": 0, "ball": 5, "text": "Yorker, dug out back to the bowler. No run." }
+      ]
+    },
+    {
+      "label": "Ball 0.6: first reported as four",
+      "type": "publish",
+      "snapshot": { "sequence": 8, "revision": 1, "status": "live", "innings": 1, "runs": 9, "wickets": 1, "overs": "1.0" },
+      "commentary": [
+        { "ballId": "inn1-0.6", "sequence": 60, "revision": 1, "innings": 1, "over": 0, "ball": 6, "text": "Pulled hard to deep midwicket. Four." }
+      ]
+    },
+    {
+      "label": "CORRECTION: ball 0.6 was a six. Snapshot (8, 2) and commentary revision 2",
+      "type": "publish",
+      "snapshot": { "sequence": 8, "revision": 2, "status": "live", "innings": 1, "runs": 11, "wickets": 1, "overs": "1.0" },
+      "commentary": [
+        { "ballId": "inn1-0.6", "sequence": 60, "revision": 2, "innings": 1, "over": 0, "ball": 6, "text": "Pulled hard over deep midwicket and it carries all the way. Six." }
+      ]
+    },
+    {
+      "label": "Innings break: Falcons finish on 11/1",
+      "type": "publish",
+      "snapshot": { "sequence": 9, "revision": 1, "status": "innings_break", "innings": 1, "runs": 11, "wickets": 1, "overs": "1.0" }
+    },
+    {
+      "label": "Second innings starts: Titans need 12",
+      "type": "publish",
+      "snapshot": { "sequence": 10, "revision": 1, "status": "live", "innings": 2, "runs": 0, "wickets": 0, "overs": "0.0" }
+    },
+    {
+      "label": "Second innings, ball 0.1: six",
+      "type": "publish",
+      "snapshot": { "sequence": 11, "revision": 1, "status": "live", "innings": 2, "runs": 6, "wickets": 0, "overs": "0.1" },
+      "commentary": [
+        { "ballId": "inn2-0.1", "sequence": 70, "revision": 1, "innings": 2, "over": 0, "ball": 1, "text": "Short and wide, slashed over point. Six." }
+      ]
+    },
+    {
+      "label": "Second innings, ball 0.2: wicket",
+      "type": "publish",
+      "snapshot": { "sequence": 12, "revision": 1, "status": "live", "innings": 2, "runs": 6, "wickets": 1, "overs": "0.2" },
+      "commentary": [
+        { "ballId": "inn2-0.2", "sequence": 80, "revision": 1, "innings": 2, "over": 0, "ball": 2, "text": "Thick outside edge, taken low at slip. Out." }
+      ]
+    },
+    {
+      "label": "GAP: the score jumps to ball 0.4 and commentary 100 is listed while commentary 90 is still missing",
+      "type": "publish",
+      "snapshot": { "sequence": 14, "revision": 1, "status": "live", "innings": 2, "runs": 12, "wickets": 1, "overs": "0.4" },
+      "commentary": [
+        { "ballId": "inn2-0.4", "sequence": 100, "revision": 1, "innings": 2, "over": 0, "ball": 4, "text": "Clipped through midwicket, they come back for two. Titans win." }
+      ]
+    },
+    {
+      "label": "LATE BALL: commentary 90 for ball 0.3 appears, the score is unchanged",
+      "type": "publish",
+      "commentary": [
+        { "ballId": "inn2-0.3", "sequence": 90, "revision": 1, "innings": 2, "over": 0, "ball": 3, "text": "Lofted straight back over the bowler. Four." }
+      ]
+    },
+    {
+      "label": "Match completed: Titans win",
+      "type": "publish",
+      "snapshot": { "sequence": 15, "revision": 1, "status": "completed", "innings": 2, "runs": 12, "wickets": 1, "overs": "0.4" }
+    },
+    {
+      "label": "UNCHANGED RESPONSE: final state, served from here on",
+      "type": "hold"
+    }
+  ]
+}
