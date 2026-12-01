@@ -24,6 +24,7 @@
         the JSON contract is the only coupling, exactly as it would be with a real provider.
     -->
     <modules>
+        <module>aggregator</module>
     </modules>
 
     <properties>
