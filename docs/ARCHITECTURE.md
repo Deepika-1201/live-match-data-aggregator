@@ -6,6 +6,8 @@ This document shows the system from the outside in: what talks to what, what eac
 
 Providers deliver facts late, twice and out of order. The aggregator therefore never trusts arrival order or timestamps. Every fact carries a **version** given by its provider, and a fact is stored only if its version is higher than the one already stored for the same provider. That single idea makes ingestion **order-independent**: any ordering, duplication or replay of the same set of messages ends in the same stored state. Everything else in the design follows from it: retries are safe, a restart is safe, concurrency is safe, and the push and poll paths can share one piece of code.
 
+One condition applies. Order-independence holds as long as a provider keeps its own contract: one content per version and one body per `deliveryId`. If a provider sends two different contents under the same snapshot tuple, the same ball revision or the same `deliveryId`, the first one to arrive is kept and the later one is ignored, exactly as the rules say ("not strictly newer", "equal revision", "same delivery").
+
 ## 2. System context
 
 ```mermaid

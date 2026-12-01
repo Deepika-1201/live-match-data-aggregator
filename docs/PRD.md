@@ -203,5 +203,5 @@ These are decisions the assignment leaves open. Each is implemented as stated an
 3. **An event must carry something.** A webhook event with neither `snapshot` nor `commentary` is rejected with `400` instead of acknowledged, so a provider bug such as a misspelled field cannot silently lose data.
 4. **Unknown fields are ignored; unknown values are not.** Extra JSON fields are tolerated. A `status` outside the five known values is rejected.
 5. **The provider is the authority.** A strictly newer snapshot is applied even if it looks odd, for example a status going from `completed` back to `live`.
-6. **`deliveryId` is the identity of a delivery.** A repeated `deliveryId` with a different body is still a duplicate.
+6. **Among equals, the first arrival is kept.** A repeated `deliveryId` with a different body is still a duplicate. A snapshot with the stored `(sequence, revision)` but different content, or a ball with the stored revision but different text, is not newer and is ignored.
 7. **A bad poll response is rejected as a whole.** If any item of a commentary response is invalid, nothing from that response is stored.
