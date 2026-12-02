@@ -223,6 +223,8 @@ Three local JVM processes and one file.
 | `mock-provider-b.jar` | 8081 | nobody | in memory: which frame is current |
 | `mock-provider-a.jar` | nothing | the aggregator's webhook | none; it runs and exits |
 
+The same three processes run as containers with `docker compose up`: one `Dockerfile` with a build stage and one target per component, and `compose.yaml`, where the aggregator reaches the mock by its service name and keeps the SQLite file in a named volume.
+
 ## 10. Evolution path
 
 What changes as the load grows, in the order the limits would be reached.

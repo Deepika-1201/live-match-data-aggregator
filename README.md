@@ -6,11 +6,11 @@ A backend that ingests one live cricket match from two providers and serves one 
 - **Provider B is polled.** Its responses can be unchanged, stale, or errors.
 - The **aggregator** stores what both send in SQLite and serves one score and one commentary list per match. A duplicate, late or stale message never moves the score backwards and never creates a second copy of a ball.
 
-Everything runs locally: three Java processes and one SQLite file. Nothing else has to be installed or configured.
+Everything runs on one machine, either in Docker containers or as three plain Java processes, with one SQLite file. There are no accounts, credentials or external services.
 
 | Document | What it is for |
 |---|---|
-| this README | build, run, test, API reference |
+| this README | setup with or without Docker, how to verify it, key design decisions, assumptions, API reference |
 | [DESIGN.md](DESIGN.md) | the design decisions the assignment asks for, in about three pages |
 | [docs/PRD.md](docs/PRD.md) | requirements, acceptance scenario, requirement-to-test traceability |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | high-level design with diagrams |
@@ -26,12 +26,44 @@ Everything runs locally: three Java processes and one SQLite file. Nothing else 
 
 Stack: Java 17, Spring Boot 4.1, SQLite, Maven. The mocks share no code with the aggregator; the JSON contract is the only thing they have in common.
 
-## Requirements
+## Quick start with Docker
 
-- **JDK 17 or newer** on the `PATH` (`java -version`). The build targets Java 17 and has been run on JDK 23 and JDK 25.
+The only requirement is Docker with the Compose plugin (Docker Desktop includes it). No JDK or Maven is needed on the host.
+
+```bash
+# Build the three images, then start the aggregator (port 8080) and mock Provider B (port 8081).
+docker compose up --build -d
+
+# Push the default match through the webhook. Prints every delivery and its answer, then exits.
+docker compose run --rm mock-provider-a
+
+# Read the match.
+curl -s http://localhost:8080/matches/match-1001/score
+curl -s http://localhost:8080/matches/match-1001/commentary
+curl -s http://localhost:8080/matches/match-1001/providers
+```
+
+| To do this | Run |
+|---|---|
+| Run all automated tests on JDK 17 in a container | `docker compose run --rm tests` |
+| Replay the assignment's worked example (on a fresh database) | `docker compose down -v && docker compose up -d aggregator`, then `docker compose run --rm mock-provider-a --mock-provider-a.scenario=worked-example` |
+| Follow the aggregator's log | `docker compose logs -f aggregator` |
+| Restart the aggregator against the same database | `docker compose kill aggregator && docker compose up -d aggregator` |
+| Stop everything and keep the database | `docker compose down` |
+| Stop everything and delete the database | `docker compose down -v` |
+
+The SQLite file lives in a named volume, so it survives a container restart and `docker compose down`. What each response means, and what to look for, is described under [Exercise the default match](#exercise-the-default-match); the `curl` commands there are the same with Docker.
+
+How the containers are built: one [Dockerfile](Dockerfile) with a build stage and one target per component, and [compose.yaml](compose.yaml), which wires them together. The containers run as an unprivileged user.
+
+## Run without Docker
+
+### Requirements
+
+- **JDK 17 or newer** on the `PATH` (`java -version`). The build targets Java 17.
 - Internet access for the first build. The Maven wrapper downloads Maven and the dependencies; Maven itself does not need to be installed.
 
-## Build and test
+### Build and test
 
 From the repository root:
 
@@ -51,7 +83,7 @@ mock-provider-a/target/mock-provider-a.jar
 mock-provider-b/target/mock-provider-b.jar
 ```
 
-## Run the three components
+### Run the three components
 
 Run each command from the repository root, each in its own terminal.
 
@@ -68,13 +100,13 @@ java -jar mock-provider-a/target/mock-provider-a.jar
 
 The order does not matter. Until Provider B is up, the aggregator logs one warning per endpoint (score and commentary) that the provider is unreachable, and keeps polling.
 
-> **Start each scenario from a fresh database.** Running a scenario a second time against the same database changes nothing, by design: every delivery is recognised as a duplicate and every polled snapshot is not newer than the stored one. To start over, stop the aggregator and delete the `data` directory.
+> **Start each scenario from a fresh database.** Running a scenario a second time against the same database changes nothing, by design: every delivery is recognised as a duplicate and every polled snapshot is not newer than the stored one. To start over, stop the aggregator and delete the `data` directory (with Docker: `docker compose down -v`).
 
 ## Exercise the default match
 
 The default match is a one-over-a-side "Super Over", Falcons vs Titans. Clients see it as `match-1001`; Provider A calls it `a-match-1001` and Provider B calls it `b-match-1001`. Both mocks tell the same match with their own sequence numbers and their own wording.
 
-**1. Start the aggregator and mock Provider B** (terminals 1 and 2 above). Provider B's match starts evolving. While only Provider B has sent data, the read API serves Provider B:
+**1. Start the aggregator and mock Provider B** (`docker compose up --build -d`, or terminals 1 and 2 above). Provider B's match starts evolving. While only Provider B has sent data, the read API serves Provider B:
 
 ```bash
 curl -s http://localhost:8080/matches/match-1001/score
@@ -86,7 +118,7 @@ curl -s http://localhost:8080/matches/match-1001/score
  "providerTime":"2026-10-22T14:01:00Z","updatedAt":"2026-12-01T18:30:01.441Z"}
 ```
 
-**2. Run mock Provider A** (terminal 3). It prints every delivery and what the webhook answered:
+**2. Run mock Provider A** (`docker compose run --rm mock-provider-a`, or terminal 3). It prints every delivery and what the webhook answered:
 
 ```
 [ 4/20] ORDERED DELIVERY: ball 0.2 goes for four.
@@ -179,6 +211,35 @@ curl -s http://localhost:8080/matches/match-1001/commentary   # b1, b2, b3, b4; 
 ### Restart against the same database
 
 Stop the aggregator any way you like, including killing the process, and start it again with the same command. The same `curl` calls return the same score, status and commentary, and a delivery that was acknowledged before the restart is still answered with `"result":"duplicate"`.
+
+## Key design decisions
+
+The short version. [DESIGN.md](DESIGN.md) gives the reasoning, the alternatives and the limits.
+
+| Decision | Why |
+|---|---|
+| **Versions decide, never arrival order or timestamps.** A snapshot is stored only if its `(sequence, revision)` is strictly newer than the stored one for the same provider; a ball only if its `revision` is higher. | Providers deliver late, twice and out of order. With this rule any order of the same messages ends in the same state. |
+| **Each rule is one atomic SQL statement** (`INSERT ... ON CONFLICT ... DO UPDATE ... WHERE newer`). | The comparison and the write cannot be separated, so two concurrent updates cannot overwrite each other. |
+| **A delivery ledger in the same transaction** as the delivery's effects, and the webhook answers only after commit. | A retried `deliveryId` is skipped, and a crash can never leave a delivery half applied or acknowledged but lost. |
+| **One ingestion service for both paths.** The webhook and the poller only translate their provider's format into a common model. | The rules exist once, so push and poll cannot drift apart. |
+| **Each provider's view is stored separately; the read API serves the configured primary.** The other provider is served only while the primary has no data. Views are never merged. | Sequence numbers of two providers are not comparable. A configured order is deterministic and easy to explain. There is no automatic failover. |
+| **A failed poll writes nothing.** | Clients keep getting the last good state, and the next good poll catches up because it carries the provider's full state. |
+| **SQLite, one file**, in WAL mode with every commit flushed to disk. | Real transactions and durability with nothing to install, which is all one match needs. The same SQL runs on PostgreSQL. |
+| **No cache.** | Every read is a key lookup on a local file. A cache would add invalidation and save nothing at this size. |
+| **Scripted mocks** driven by JSON scenario files. | The graded behaviours are deterministic and readable: the file shows exactly what will be sent. |
+
+## Assumptions
+
+Decisions the assignment leaves open. Each is implemented as stated and covered by a test.
+
+1. A known match with no snapshot yet is reported as `scheduled` with a null score and a null `source`.
+2. A higher commentary revision replaces the whole item (text, sequence and the descriptive fields), because the newest revision is the provider's current statement of that ball.
+3. A webhook event with neither `snapshot` nor `commentary` is rejected with `400` instead of acknowledged, so a provider bug such as a misspelled field cannot silently lose data.
+4. Unknown JSON fields are ignored; a `status` outside the five known values is rejected.
+5. A strictly newer snapshot is applied as it is, even if the status appears to go backwards. The provider is the authority.
+6. `deliveryId` identifies a delivery. A repeated `deliveryId` with a different body is still a duplicate; likewise a snapshot or ball repeating a stored version with different content is ignored.
+7. A poll response with any invalid item is rejected as a whole and treated as a provider error.
+8. One aggregator instance, one machine. What would change for more is in DESIGN.md.
 
 ## Client API
 
@@ -322,7 +383,7 @@ curl -s http://localhost:8081/provider/matches/b-match-1001/score
 
 ## Configuration
 
-Every setting can be given on the command line as `--name=value`.
+Every setting can be given on the command line as `--name=value`, or as an environment variable, which is what `compose.yaml` does: upper case, `.` becomes `_`, and dashes are dropped, so `aggregator.provider-b.base-url` is `AGGREGATOR_PROVIDERB_BASEURL`.
 
 | Component | Setting | Default | Meaning |
 |---|---|---|---|
@@ -392,6 +453,8 @@ Beyond the required list:
 ├── mock-provider-a/       push generator and its scenarios
 ├── mock-provider-b/       polling mock and its scenario
 ├── docs/                  PRD, architecture, low-level design
+├── Dockerfile             one build stage, one target per component
+├── compose.yaml           the three components and a test runner as containers
 ├── DESIGN.md
 └── README.md
 ```
@@ -404,4 +467,6 @@ Beyond the required list:
 | Every delivery is answered `duplicate` | The scenario was already played against this database. Delete the `data` directory and restart the aggregator. |
 | The score does not follow mock Provider B after it was restarted | A restarted mock starts again from frame 0, and those snapshots are older than the stored ones, so they are ignored until the mock passes the stored version. Delete `data` for a clean run. |
 | `./mvnw: Permission denied` | Run `sh mvnw clean verify`. |
+| With Docker, `port is already allocated` | Port 8080 or 8081 is taken on the host. Change the left-hand number of the `ports` entry in `compose.yaml`, for example `"8090:8080"`. |
+| With Docker, the first build is slow | It downloads the base images and the Maven dependencies once. Later builds reuse them. |
 | On Windows, `curl` prints an object instead of JSON | In PowerShell `curl` is an alias of another command. Use `curl.exe`, or run the examples in Git Bash. |
