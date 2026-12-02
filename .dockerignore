@@ -1,0 +1,7 @@
+# Keep the build context small and never copy local build output or a local database into an image.
+.git
+**/target
+data
+.idea
+.vscode
+*.iml
