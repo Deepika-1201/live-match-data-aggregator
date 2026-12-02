@@ -1,0 +1,74 @@
+# The whole system in containers.
+#
+#   docker compose up --build -d              start the aggregator and mock Provider B
+#   docker compose run --rm mock-provider-a   push the default scenario through the webhook
+#   docker compose run --rm tests             run the automated tests
+#   docker compose down -v                    stop everything and delete the database
+#
+# Settings are passed as environment variables. Spring Boot maps a variable to a property by
+# lower-casing it and reading "_" as "."; dashes in the property name are simply left out, so
+# AGGREGATOR_PROVIDERB_BASEURL is the property aggregator.provider-b.base-url.
+
+services:
+
+  aggregator:
+    build:
+      context: .
+      target: aggregator
+    ports:
+      - "8080:8080"
+    environment:
+      # Inside the Compose network the mock is reached by its service name, not by localhost.
+      AGGREGATOR_PROVIDERB_BASEURL: http://mock-provider-b:8081
+    volumes:
+      # The SQLite file lives here, so it survives "docker compose down" and a container restart.
+      - aggregator-data:/data
+    healthcheck:
+      # Healthy once the HTTP port accepts connections. Uses only bash, which the image has.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+      start_period: 5s
+
+  mock-provider-b:
+    build:
+      context: .
+      target: mock-provider-b
+    ports:
+      - "8081:8081"
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+      start_period: 5s
+
+  # Runs once and exits, so it is not part of "docker compose up". Start it with
+  #   docker compose run --rm mock-provider-a
+  #   docker compose run --rm mock-provider-a --mock-provider-a.scenario=worked-example
+  mock-provider-a:
+    profiles: ["push"]
+    build:
+      context: .
+      target: mock-provider-a
+    environment:
+      MOCKPROVIDERA_WEBHOOKURL: http://aggregator:8080/webhooks/provider-a
+    depends_on:
+      aggregator:
+        condition: service_healthy
+
+  # The full test suite on JDK 17, inside a container. Nothing is written to the host.
+  tests:
+    profiles: ["test"]
+    build:
+      context: .
+      target: sources
+    command: ["mvn", "-B", "-ntp", "clean", "verify"]
+    volumes:
+      # Downloaded dependencies are kept between runs.
+      - maven-repository:/root/.m2
+
+volumes:
+  aggregator-data:
+  maven-repository:
