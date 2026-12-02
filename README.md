@@ -1,5 +1,7 @@
 # Live Match Data Aggregator
 
+[![CI](https://github.com/Deepika-1201/live-match-data-aggregator/actions/workflows/ci.yml/badge.svg)](https://github.com/Deepika-1201/live-match-data-aggregator/actions/workflows/ci.yml)
+
 A backend that ingests one live cricket match from two providers and serves one set of read APIs.
 
 - **Provider A pushes** webhook events. They can be retried, duplicated, reordered, delayed and corrected.
@@ -56,11 +58,13 @@ The SQLite file lives in a named volume, so it survives a container restart and 
 
 How the containers are built: one [Dockerfile](Dockerfile) with a build stage and one target per component, and [compose.yaml](compose.yaml), which wires them together. The containers run as an unprivileged user.
 
+These exact commands run in CI: the [workflow](.github/workflows/ci.yml) builds the images, plays the match, checks the read API, kills and restarts the aggregator, and runs the tests in a container.
+
 ## Run without Docker
 
 ### Requirements
 
-- **JDK 17 or newer** on the `PATH` (`java -version`). The build targets Java 17.
+- **JDK 17 or newer** on the `PATH` (`java -version`). The build targets Java 17, and CI runs every test on JDK 17, 21 and 25.
 - Internet access for the first build. The Maven wrapper downloads Maven and the dependencies; Maven itself does not need to be installed.
 
 ### Build and test
@@ -407,7 +411,13 @@ Every setting can be given on the command line as `--name=value`, or as an envir
 ./mvnw -pl aggregator test -Dtest=WorkedExampleTest    # one test class
 ```
 
+```bash
+docker compose run --rm tests                          # everything, on JDK 17 in a container
+```
+
 The aggregator tests start the real application on a random port with a real SQLite file and talk to it over HTTP. Provider B is replaced by a scriptable stub HTTP server and polls are triggered by the test, so no test depends on timing. No mocking library is used.
+
+**Continuous integration.** Every push runs two things on GitHub Actions: the full build and test suite on JDK 17, 21 and 25, and the Docker Compose setup end to end against real containers.
 
 The cases the assignment lists, and where each one is tested (`aggregator/src/test/java/com/livematch/aggregator/`):
 
