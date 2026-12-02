@@ -455,6 +455,7 @@ Beyond the required list:
 ├── docs/                  PRD, architecture, low-level design
 ├── Dockerfile             one build stage, one target per component
 ├── compose.yaml           the three components and a test runner as containers
+├── .github/workflows/     CI: tests on JDK 17, 21 and 25, and the Docker setup end to end
 ├── DESIGN.md
 └── README.md
 ```
